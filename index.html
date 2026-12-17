@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
     <link rel="icon" type="image/png" href="https://github.com/itv5ce-afk/LOGO_ITVPLAYER/raw/refs/heads/main/20211122_192815.ico">
-    <title>ITVClientes.2.0</title>
+    <title>ITVClientes.2.1</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <style>
@@ -977,6 +977,18 @@
         .lista-fin-item:hover { border-color: #9933ff; transform: translateX(2px); }
         .lista-fin-item:active { transform: scale(0.99); }
         .lista-fin-empty { text-align: center; color: #888; padding: 40px 10px; }
+
+        /* Calculadora do menu: teclas grandes e adaptáveis a celular */
+        .calculator-modal { border: 1px solid #38323f; border-radius: 18px; }
+        .calculator-display { min-height: 76px; padding: 16px 14px; margin-bottom: 12px; border-radius: 12px; background: #101010; color: #fff; text-align: right; font-size: clamp(2rem, 9vw, 3rem); line-height: 1.25; overflow-x: auto; overflow-y: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .calculator-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+        .calc-key { min-height: 58px; border: 0; border-radius: 14px; background: #29252f; color: #fff; font-size: 1.35rem; font-weight: 600; touch-action: manipulation; }
+        .calc-key:active { transform: scale(.96); filter: brightness(1.25); }
+        .calc-key-function { background: #494450; }
+        .calc-key-operator { background: #6d31a8; }
+        .calc-key-equals { background: #198754; }
+        .calc-key-zero { grid-column: span 1; }
+        @media (max-width: 380px) { .calculator-grid { gap: 7px; } .calc-key { min-height: 52px; } }
     </style>
 </head>
 <body>
@@ -1022,19 +1034,12 @@
         <a href="javascript:void(0)" class="closebtn" onclick="closeNav()" style="position:absolute; top:10px; right:20px; font-size:32px;">&times;</a>
         
         <div class="menu-btn-group">
-            <button class="menu-btn-principal" onclick="toggleMenuSecao('secCobranca', this)">
-                <i class="bi bi-chat-dots-fill"></i>
-                <span>Conf Cobrança</span>
-            </button>
-            <div class="menu-secao" id="secCobranca">
-                <h6>📢 Mensagem de Cobrança</h6>
-                <textarea id="cfgMsg" class="form-control mb-2" rows="3" placeholder="Digite a mensagem que será enviada..."></textarea>
-                <button class="btn btn-success w-100" onclick="saveSettings()">💾 Salvar Mensagem</button>
-            </div>
-
+            <button class="menu-btn-principal" onclick="menuMobileIr('dashboard')"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard / Financeiro</span></button>
+            <button class="menu-btn-principal" onclick="menuMobileIr('gerenciar')"><i class="bi bi-list-ul"></i><span>Gerenciar clientes</span></button>
+            <button class="menu-btn-principal" onclick="menuMobileIr('cadastrar')"><i class="bi bi-person-plus-fill"></i><span>Cadastrar cliente</span></button>
             <button class="menu-btn-principal" onclick="toggleMenuSecao('secPaineis', this)">
                 <i class="bi bi-hdd-stack-fill"></i>
-                <span>Conf Painel</span>
+                <span>Conf Painéis</span>
             </button>
             <div class="menu-secao" id="secPaineis">
                 <h6>⚙️ Configuração dos Painéis</h6>
@@ -1120,6 +1125,19 @@
                 <button class="btn btn-success w-100 mt-2" onclick="saveSettings()">💾 Salvar Configurações</button>
             </div>
 
+            <button class="menu-btn-principal" onclick="toggleMenuSecao('secCobranca', this)">
+                <i class="bi bi-chat-dots-fill"></i>
+                <span>Conf Cobrança</span>
+            </button>
+            <div class="menu-secao" id="secCobranca">
+                <h6>📢 Mensagem de Cobrança</h6>
+                <textarea id="cfgMsg" class="form-control mb-2" rows="6" placeholder="Escreva a mensagem que será enviada. Ex.: {Saudação}, {Nome}! Sua lista vence em {Vencimento}. Plano: {Valor}."></textarea>
+                <div class="small text-secondary mb-2">Comandos: {Saudação}, {Nome}, {Usuário}, {Senha}, {Valor}, {Vencimento} e {Painel}. Somente esta mensagem será enviada ao tocar em COBRAR.</div>
+                <button class="btn btn-success w-100" onclick="saveSettings()">💾 Salvar Mensagem</button>
+            </div>
+
+            <button class="menu-btn-principal" onclick="abrirFerramenta('modalCalculadora')"><i class="bi bi-calculator"></i><span>Calculadora</span></button>
+            <button class="menu-btn-principal" onclick="abrirNotas()"><i class="bi bi-journal-text"></i><span>Notas</span></button>
             <button class="menu-btn-principal" onclick="abrirLixeiraMobile()" style="border-color: #666;">
                 <i class="bi bi-trash3-fill" style="color: #adb5bd;"></i>
                 <span>Lixo</span>
@@ -1145,7 +1163,7 @@
                     <i class="bi bi-people-fill"></i>
                     <span>REVENDA</span>
                 </button>
-                <button class="btn btn-add-fixo" onclick="abrirModalAdicionar()" title="Adicionar Novo">
+                <button class="btn btn-add-fixo" onclick="abrirModalAdicionar()" title="Adicionar Novo" style="display: none;">
                     <i class="bi bi-plus-lg"></i>
                 </button>
                 <!-- BOTÃO BANCO ITV OCULTO (mantido no código) -->
@@ -1252,6 +1270,15 @@
         </div>
 
         <nav class="desktop-sidebar-nav">
+            <div class="desktop-nav-section-title">Menu</div>
+            <button class="desktop-nav-item" onclick="navegarDesktop('dashboard', this)"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard / Financeiro</span></button>
+            <button class="desktop-nav-item" onclick="navegarDesktop('clienteGerenciar', this)"><i class="bi bi-list-ul"></i><span>Gerenciar clientes</span></button>
+            <button class="desktop-nav-item" onclick="navegarDesktop('clienteCadastrar', this)"><i class="bi bi-person-plus-fill"></i><span>Cadastrar cliente</span></button>
+            <button class="desktop-nav-item" onclick="navegarDesktop('clienteConfPainel', this)"><i class="bi bi-hdd-stack-fill"></i><span>Conf Painéis</span></button>
+            <button class="desktop-nav-item" onclick="navegarDesktop('clienteConfCobranca', this)"><i class="bi bi-chat-dots-fill"></i><span>Conf Cobrança</span></button>
+            <button class="desktop-nav-item" onclick="abrirFerramenta('modalCalculadora')"><i class="bi bi-calculator"></i><span>Calculadora</span></button>
+            <button class="desktop-nav-item" onclick="abrirNotas()"><i class="bi bi-journal-text"></i><span>Notas</span></button>
+            <button class="desktop-nav-item" onclick="abrirLixeiraDesktop(this)"><i class="bi bi-trash3-fill"></i><span>Lixo</span></button>
             <div class="desktop-nav-section-title">Principal</div>
             
             <button class="desktop-nav-item active" onclick="navegarDesktop('dashboard', this)">
@@ -1361,7 +1388,7 @@
                 <div class="desktop-section-card">
                     <h3><i class="bi bi-lightning-charge-fill"></i> Ações Rápidas</h3>
                     <div class="desktop-quick-actions">
-                        <button class="desktop-quick-action" onclick="navegarDesktop('clienteCadastrar')">
+                        <button class="desktop-quick-action" onclick="navegarDesktop('clienteCadastrar')" style="display: none;">
                             <div class="qa-icon" style="background:rgba(25,135,84,0.15); color:#00ff00;"><i class="bi bi-person-plus-fill"></i></div>
                             <div class="qa-text">
                                 <strong>Novo Cliente</strong>
@@ -1499,9 +1526,9 @@
             <div class="desktop-view" id="desktopView-clienteConfCobranca">
                 <div class="desktop-section-card">
                     <h3><i class="bi bi-chat-dots-fill"></i> Configuração de Mensagem de Cobrança</h3>
-                    <p class="text-secondary small">Esta mensagem será enviada automaticamente via WhatsApp quando você clicar em "COBRAR" em um cliente.</p>
+                    <p class="text-secondary small">Ao tocar em COBRAR, será enviada somente a mensagem escrita aqui. Comandos disponíveis: {Saudação}, {Nome}, {Usuário}, {Senha}, {Valor}, {Vencimento} e {Painel}. A saudação muda conforme o horário local.</p>
                     <label class="small text-secondary">Mensagem de Cobrança:</label>
-                    <textarea id="deskCfgMsg" class="form-control mb-3" rows="8" placeholder="Digite a mensagem que será enviada..."></textarea>
+                    <textarea id="deskCfgMsg" class="form-control mb-3" rows="8" placeholder="Escreva a mensagem que será enviada. Ex.: {Saudação}, {Nome}! Sua lista vence em {Vencimento}. Plano: {Valor}."></textarea>
                     <button class="btn btn-success px-4 py-2 rounded-pill fw-bold" onclick="saveSettingsDesktop()">
                         <i class="bi bi-save me-2"></i>Salvar Mensagem
                     </button>
@@ -1748,6 +1775,29 @@
         </div>
     </div>
 </div>
+
+
+<!-- Ferramentas do menu -->
+<div class="modal fade" id="modalCalculadora" tabindex="-1" aria-labelledby="tituloCalculadora" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered"><div class="modal-content bg-dark text-white calculator-modal">
+  <div class="modal-header border-secondary"><h5 class="modal-title" id="tituloCalculadora">Calculadora</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+  <div class="modal-body">
+   <div id="calcDisplay" class="calculator-display" role="status" aria-live="polite" aria-label="Visor da calculadora">0</div>
+   <div class="calculator-grid" aria-label="Teclas da calculadora">
+    <button type="button" class="calc-key calc-key-function" onclick="pressionarCalculadora('AC')" aria-label="Limpar tudo">AC</button>
+    <button type="button" class="calc-key calc-key-function" onclick="pressionarCalculadora('sign')" aria-label="Trocar sinal">+/−</button>
+    <button type="button" class="calc-key calc-key-function" onclick="pressionarCalculadora('%')" aria-label="Porcentagem">%</button>
+    <button type="button" class="calc-key calc-key-operator" onclick="pressionarCalculadora('/')" aria-label="Dividir">÷</button>
+    <button type="button" class="calc-key" onclick="pressionarCalculadora('7')">7</button><button type="button" class="calc-key" onclick="pressionarCalculadora('8')">8</button><button type="button" class="calc-key" onclick="pressionarCalculadora('9')">9</button><button type="button" class="calc-key calc-key-operator" onclick="pressionarCalculadora('*')" aria-label="Multiplicar">×</button>
+    <button type="button" class="calc-key" onclick="pressionarCalculadora('4')">4</button><button type="button" class="calc-key" onclick="pressionarCalculadora('5')">5</button><button type="button" class="calc-key" onclick="pressionarCalculadora('6')">6</button><button type="button" class="calc-key calc-key-operator" onclick="pressionarCalculadora('-')" aria-label="Subtrair">−</button>
+    <button type="button" class="calc-key" onclick="pressionarCalculadora('1')">1</button><button type="button" class="calc-key" onclick="pressionarCalculadora('2')">2</button><button type="button" class="calc-key" onclick="pressionarCalculadora('3')">3</button><button type="button" class="calc-key calc-key-operator" onclick="pressionarCalculadora('+')" aria-label="Somar">+</button>
+    <button type="button" class="calc-key calc-key-function" onclick="pressionarCalculadora('back')" aria-label="Apagar último dígito">⌫</button><button type="button" class="calc-key calc-key-zero" onclick="pressionarCalculadora('0')">0</button><button type="button" class="calc-key" onclick="pressionarCalculadora('.')" aria-label="Vírgula decimal">,</button><button type="button" class="calc-key calc-key-equals" onclick="pressionarCalculadora('=')" aria-label="Resultado">=</button>
+   </div>
+   <p id="calcResultado" class="visually-hidden" role="status" aria-live="polite"></p>
+  </div>
+ </div></div>
+</div>
+<div class="modal fade" id="modalNotas" tabindex="-1" aria-labelledby="tituloNotas" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content bg-dark text-white"><div class="modal-header"><h5 class="modal-title" id="tituloNotas">Notas</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><label class="form-label" for="textoNotas">Suas anotações</label><textarea class="form-control mb-3" id="textoNotas" rows="9" placeholder="Escreva suas notas..."></textarea><button id="salvarNotasBtn" type="button" class="btn btn-success w-100" onclick="salvarNotas()" disabled>Salvar notas</button><p id="estadoNotas" class="small mt-2 mb-0" role="status" aria-live="polite"></p></div></div></div></div>
 
 <!-- ✅ NOVO MODAL: LISTA FINANCEIRO (Recebido / A Receber / Geral) -->
 <div class="modal fade" id="modalListaFinanceiro" tabindex="-1">
@@ -3405,12 +3455,47 @@
         renderFinanceiro();
     }
     
+    function obterSaudacaoCobranca() {
+        const agora = new Date();
+        const minutos = agora.getHours() * 60 + agora.getMinutes();
+        if (minutos >= 1 && minutos <= 720) return 'Bom dia';
+        if (minutos >= 721 && minutos <= 1200) return 'Boa Tarde';
+        return 'Boa Noite'; // 00:00 e 20:01–23:59
+    }
+
+    function substituirComandosCobranca(texto, c) {
+        const partesData = (c.data || '').split('-');
+        const vencimento = partesData.length === 3 ? partesData.reverse().join('/') : (c.data || '');
+        const painelKey = String(c.painel || '').toLowerCase();
+        const painel = painelKey === 'central' ? (config.nomePainel1 || 'CENTRAL') :
+            painelKey === 'warez' ? (config.nomePainel2 || 'WAREZ') :
+            painelKey === 'zeus' ? (config.nomePainel3 || 'ZEUS') : (c.painel || '');
+        const valores = {
+            'Saudação': obterSaudacaoCobranca(),
+            'Nome': c.nome || '',
+            'Usuário': c.user || '',
+            'Senha': c.pass || '',
+            'Valor': 'R$ ' + (Number(c.valor) || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2}),
+            'Vencimento': vencimento,
+            'Painel': painel
+        };
+        return String(texto).replace(/\{(Saudação|Nome|Usuário|Senha|Valor|Vencimento|Painel)\}/gi, (token, chave) => {
+            const chaveExata = Object.keys(valores).find(k => k.toLocaleLowerCase('pt-BR') === chave.toLocaleLowerCase('pt-BR'));
+            return chaveExata ? valores[chaveExata] : token;
+        });
+    }
+
     function sendCobrancaZap(id) {
         const c = clientes.find(i => i.id === id);
         if(!c) return;
-        const msgCobranca = `📩 𝕞𝕤𝕘-𝕒𝕦𝕥𝕠𝕞á𝕥𝕚𝕔𝕒📩\n🚨🚨🚨\nOlá ${c.nome}!!\nSua lista de TV expirou em ${c.data.split('-').reverse().join('/')}\nPara renovar, faça um Pix 💠\n💰Plano: R$ ${c.valor.toFixed(2)}\n${config.msg || ""}`;
-        if(c.tel) window.open(`https://wa.me/${c.tel.replace(/\D/g,'')}?text=${encodeURIComponent(msgCobranca)}`);
-        else alert("Número não cadastrado!");
+        const mensagemConfigurada = String(config.msg || '').trim();
+        if (!mensagemConfigurada) {
+            alert('Escreva e salve a mensagem em Conf Cobrança antes de cobrar.');
+            return;
+        }
+        if(!c.tel) { alert("Número não cadastrado!"); return; }
+        const msgCobranca = substituirComandosCobranca(mensagemConfigurada, c);
+        window.open(`https://wa.me/${c.tel.replace(/\D/g,'')}?text=${encodeURIComponent(msgCobranca)}`, '_blank');
     }
     function openWhatsApp(id) {
         const c = clientes.find(i => i.id === id);
@@ -3490,6 +3575,144 @@
             document.getElementById('cPainel').value = c.painel || 'central';
             new bootstrap.Modal(document.getElementById('modalCadastro')).show();
         }
+    }
+
+
+    // Navegação adicional: preserva as funções originais de clientes.
+    function menuMobileIr(destino) {
+        mudarViewPrincipal('clientes');
+        if (currentFilter === 'deletados') filterData('ativos');
+        closeNav();
+        if (destino === 'cadastrar') showModalCadastro();
+        else if (destino === 'gerenciar') document.getElementById('search').scrollIntoView({behavior:'smooth', block:'start'});
+        else window.scrollTo({top: 0, behavior:'smooth'});
+    }
+    function abrirFerramenta(id) {
+        closeNav();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById(id)).show();
+    }
+    const estadoCalculadora = { expressao: '', resultadoMostrado: false, erro: false };
+    function atualizarVisorCalculadora(textoErro) {
+        const visor=document.getElementById('calcDisplay');
+        const status=document.getElementById('calcResultado');
+        if (!visor) return;
+        const texto=textoErro || estadoCalculadora.expressao || '0';
+        visor.textContent=texto.replace(/\*/g,'×').replace(/\//g,'÷').replace(/\./g, ',');
+        visor.title=texto;
+        if (status) status.textContent=textoErro || visor.textContent;
+    }
+    function formatarNumeroCalculadora(n) {
+        if (!Number.isFinite(n)) return 'Erro';
+        if (Object.is(n, -0)) n=0;
+        return String(Number(n.toPrecision(12)));
+    }
+    function avaliarExpressaoCalculadora(expressao) {
+        const tokens=expressao.match(/(?:\d+(?:\.\d*)?|\.\d+)|[+*/-]/g);
+        if (!tokens || tokens.join('')!==expressao.replace(/\s/g,'')) throw new Error('Expressão inválida');
+        const nums=[], ops=[]; let esperaNumero=true;
+        for (let i=0;i<tokens.length;i++) {
+            const t=tokens[i];
+            if (esperaNumero) {
+                if ((t==='-' || t==='+') && i+1<tokens.length && !isNaN(Number(tokens[i+1]))) {
+                    nums.push((t==='-'?-1:1)*Number(tokens[++i])); esperaNumero=false;
+                } else if (!isNaN(Number(t))) { nums.push(Number(t)); esperaNumero=false; }
+                else throw new Error('Número inválido');
+            } else {
+                if (!['+','-','*','/'].includes(t)) throw new Error('Operação inválida');
+                ops.push(t); esperaNumero=true;
+            }
+        }
+        if (esperaNumero) throw new Error('Falta número');
+        for (let i=0;i<ops.length;) {
+            if (ops[i]==='*' || ops[i]==='/') {
+                const r=ops[i]==='*'?nums[i]*nums[i+1]:nums[i]/nums[i+1];
+                if (!Number.isFinite(r)) throw new Error('Não é possível dividir por zero');
+                nums.splice(i,2,r); ops.splice(i,1);
+            } else i++;
+        }
+        let r=nums[0]; for(let i=0;i<ops.length;i++) r=ops[i]==='+'?r+nums[i+1]:r-nums[i+1];
+        if (!Number.isFinite(r)) throw new Error('Resultado fora do limite');
+        return r;
+    }
+    function pressionarCalculadora(tecla) {
+        let e=estadoCalculadora.expressao;
+        if (tecla==='AC') { estadoCalculadora.expressao=''; estadoCalculadora.resultadoMostrado=false; estadoCalculadora.erro=false; atualizarVisorCalculadora(); return; }
+        if (estadoCalculadora.erro) { estadoCalculadora.expressao=''; estadoCalculadora.erro=false; }
+        if (tecla==='back') {
+            if (estadoCalculadora.resultadoMostrado) e='';
+            else e=e.slice(0,-1);
+            estadoCalculadora.expressao=e; estadoCalculadora.resultadoMostrado=false; atualizarVisorCalculadora(); return;
+        }
+        if (tecla==='=') { calcularMenu(); return; }
+        if (tecla==='sign') {
+            if (!e) e='-';
+            else {
+                const m=e.match(/(\d+(?:\.\d*)?|\.\d+)$/);
+                if (m) { const inicio=m.index, anterior=e.slice(0,inicio); e=anterior.endsWith('-') && (anterior.length===1 || '+-*/'.includes(anterior.at(-2))) ? anterior.slice(0,-1)+m[0] : anterior+'-'+m[0]; }
+                else if (/[+*/-]$/.test(e)) e+='-';
+            }
+            estadoCalculadora.expressao=e; estadoCalculadora.resultadoMostrado=false; atualizarVisorCalculadora(); return;
+        }
+        if (tecla==='%') {
+            const m=e.match(/(\d+(?:\.\d*)?|\.\d+)$/);
+            if(m) e=e.slice(0,m.index)+formatarNumeroCalculadora(Number(m[0])/100);
+            estadoCalculadora.expressao=e; estadoCalculadora.resultadoMostrado=false; atualizarVisorCalculadora(); return;
+        }
+        if (['+','-','*','/'].includes(tecla)) {
+            if (!e && tecla!=='-') return;
+            if (/[+*/-]$/.test(e)) e=e.slice(0,-1)+tecla; else e+=tecla;
+            estadoCalculadora.resultadoMostrado=false;
+        } else if (tecla==='.') {
+            const m=e.match(/(\d+(?:\.\d*)?|\.\d+)$/);
+            if (!m) e+='0.'; else if (!m[0].includes('.')) e+='.';
+            estadoCalculadora.resultadoMostrado=false;
+        } else if (/^\d$/.test(tecla)) {
+            if (estadoCalculadora.resultadoMostrado) e='';
+            e+=tecla; estadoCalculadora.resultadoMostrado=false;
+        }
+        estadoCalculadora.expressao=e; atualizarVisorCalculadora();
+    }
+    function calcularMenu() {
+        const e=estadoCalculadora.expressao;
+        if (!e || /[+*/-]$/.test(e)) return;
+        try {
+            const r=formatarNumeroCalculadora(avaliarExpressaoCalculadora(e));
+            estadoCalculadora.expressao=r; estadoCalculadora.resultadoMostrado=true; estadoCalculadora.erro=false; atualizarVisorCalculadora();
+        } catch(err) { estadoCalculadora.erro=true; atualizarVisorCalculadora(err.message || 'Erro'); }
+    }
+    document.addEventListener('keydown', function(event) {
+        const modal=document.getElementById('modalCalculadora');
+        if (!modal || !modal.classList.contains('show')) return;
+        if (/^[0-9]$/.test(event.key)) { pressionarCalculadora(event.key); event.preventDefault(); }
+        else if (event.key==='.' || event.key===',') { pressionarCalculadora('.'); event.preventDefault(); }
+        else if (['+','-','*','/'].includes(event.key)) { pressionarCalculadora(event.key); event.preventDefault(); }
+        else if (event.key==='Enter' || event.key==='=') { pressionarCalculadora('='); event.preventDefault(); }
+        else if (event.key==='Backspace') { pressionarCalculadora('back'); event.preventDefault(); }
+        else if (event.key==='Escape') { pressionarCalculadora('AC'); }
+    });
+    async function abrirNotas() {
+        abrirFerramenta('modalNotas');
+        const campo=document.getElementById('textoNotas'), status=document.getElementById('estadoNotas'), btn=document.getElementById('salvarNotasBtn');
+        campo.value=''; campo.disabled=true; btn.disabled=true; status.textContent='Carregando notas...';
+        if (!usuarioLogadoUid) { status.textContent='Entre na conta para acessar suas notas.'; return; }
+        const uid=usuarioLogadoUid;
+        try {
+            const doc=await db.collection('usuarios').doc(uid).collection('config').doc('notasMenu').get();
+            if (usuarioLogadoUid !== uid) { status.textContent='A conta mudou. Abra as notas novamente.'; return; }
+            campo.value=doc.exists?(doc.data().texto || ''):'';
+            campo.disabled=false; btn.disabled=false; status.textContent='Notas vinculadas à sua conta.';
+        } catch(e) { status.textContent='Não foi possível carregar as notas. Confira sua conexão e as permissões do Firebase.'; }
+    }
+    async function salvarNotas() {
+        const campo=document.getElementById('textoNotas'), status=document.getElementById('estadoNotas'), btn=document.getElementById('salvarNotasBtn');
+        if (!usuarioLogadoUid) { status.textContent='Entre na conta para salvar.'; return; }
+        const uid=usuarioLogadoUid, texto=campo.value;
+        btn.disabled=true; status.textContent='Salvando...';
+        try {
+            await db.collection('usuarios').doc(uid).collection('config').doc('notasMenu').set({texto}, {merge:true});
+            status.textContent=campo.value===texto?'Notas salvas.':'Notas salvas; há novas alterações para salvar.';
+        } catch(e) { status.textContent='Não foi possível salvar. Seu texto continua aqui; confira a conexão e as permissões do Firebase.'; }
+        finally { btn.disabled=usuarioLogadoUid!==uid; }
     }
 
     // =========================================================================
