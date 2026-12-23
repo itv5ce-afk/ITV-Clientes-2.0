@@ -1954,6 +1954,15 @@
             `;
         });
         
+        const emprestimosProximosDesktop = emprestimos.filter(emprestimoBancoVenceEmAteQuatroDias);
+        counts.vencer += emprestimosProximosDesktop.length;
+        if (currentFilterDesktop === 'vencer') {
+            emprestimosProximosDesktop.filter(e => !searchTerm || normalizarBuscaCliente(e.nome).includes(normalizarBuscaCliente(searchTerm))).forEach(e => {
+                const proximo = obterProximoVencimentoBancoITV(e);
+                const vencimento = proximo ? formatarDataBR(proximo.iso) : '—';
+                listaDiv.innerHTML += `<div class="desktop-cliente-card card-emprestimo-banco-vencer" role="button" tabindex="0" aria-label="Abrir Banco ITV para ${e.nome || 'Empréstimo'}" onclick="abrirEmprestimoBancoAteVencerITV('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEmprestimoBancoAteVencerITV('${e.id}')}" style="border-color:#ff9900"><div class="d-flex justify-content-between align-items-start mb-2"><h5 class="mb-0" style="font-size:1.05rem;">${e.nome || 'Empréstimo Banco ITV'}</h5><span class="badge bg-warning text-dark">BANCO ITV · ${proximo.dias === 0 ? 'HOJE' : `EM ${proximo.dias} DIAS`}</span></div><div class="cliente-info"><div class="info-item"><span class="info-label">Telefone:</span><span class="info-value">${e.telefone || '—'}</span></div><div class="info-item"><span class="info-label">Vencimento:</span><span class="info-value">${vencimento}</span></div><div class="info-item"><span class="info-label">Parcela:</span><span class="info-value">${(parseInt(e.parcelasPagas,10)||0)+1}/${parseInt(e.parcelas,10)||1}</span></div><div class="info-item"><span class="info-label">Valor pendente:</span><span class="info-value">R$ ${Math.max(0,(Number(e.valorTotal)||0)-((Number(e.valorTotal)||0)/(parseInt(e.parcelas,10)||1))*(parseInt(e.parcelasPagas,10)||0)).toFixed(2)}</span></div></div><small class="text-warning d-block mt-2"><i class="bi bi-bank2 me-1"></i>Toque para abrir no Banco ITV</small></div>`;
+            });
+        }
         document.getElementById('deskCountAtivos').innerText = counts.ativos;
         document.getElementById('deskCountVencer').innerText = counts.vencer;
         document.getElementById('deskCountExp').innerText = counts.exp;
@@ -2497,6 +2506,39 @@
     }
 
     let emprestimos = [];
+    let bancoListenerIniciadoParaUid = null;
+    let bancoUnsubscribe = null;
+
+    // dataVencimento guarda a próxima parcela (ela avança quando uma parcela é recebida).
+    function obterProximoVencimentoBancoITV(emprestimo) {
+        const partes = String(emprestimo?.dataVencimento || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!partes) return null;
+        const vencimento = new Date(Date.UTC(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])));
+        const dias = Math.round((vencimento.getTime() - Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
+        return {date:vencimento, iso:`${partes[1]}-${partes[2]}-${partes[3]}`, dias};
+    }
+
+    function emprestimoBancoVenceEmAteQuatroDias(emprestimo) {
+        const total = parseInt(emprestimo?.parcelas, 10) || 1;
+        const pagas = Math.max(0, parseInt(emprestimo?.parcelasPagas, 10) || 0);
+        if (emprestimo?.status === 'pago' || pagas >= total) return false;
+        const proximo = obterProximoVencimentoBancoITV(emprestimo);
+        return !!proximo && proximo.dias >= 0 && proximo.dias <= 4;
+    }
+
+    function abrirEmprestimoBancoAteVencerITV(id) {
+        const emprestimo = emprestimos.find(item => item.id === id);
+        abrirBancoItv();
+        const botaoLista = document.querySelectorAll('#modalBancoItv .banco-nav-btn')[1];
+        mudarViewBanco('lista', botaoLista);
+        const busca = document.getElementById('searchBanco');
+        if (busca) busca.value = emprestimo?.nome || '';
+        renderizarListaBanco();
+        setTimeout(() => {
+            const item = Array.from(document.querySelectorAll('#listaEmprestimosBanco [data-emprestimo-id]')).find(el => el.dataset.emprestimoId === id);
+            if (item) item.scrollIntoView({behavior:'smooth',block:'center'});
+        }, 100);
+    }
 
     function abrirBancoItv() {
         new bootstrap.Modal(document.getElementById('modalBancoItv')).show();
@@ -2554,11 +2596,21 @@
 
     function carregarDadosBanco() {
         if(!usuarioLogadoUid) return;
-        db.collection("usuarios").doc(usuarioLogadoUid).collection("emprestimos").onSnapshot(snapshot => {
+        if (bancoListenerIniciadoParaUid === usuarioLogadoUid) return;
+        if (typeof bancoUnsubscribe === 'function') bancoUnsubscribe();
+        bancoListenerIniciadoParaUid = usuarioLogadoUid;
+        const uid = usuarioLogadoUid;
+        bancoUnsubscribe = db.collection("usuarios").doc(uid).collection("emprestimos").onSnapshot(snapshot => {
+            if (usuarioLogadoUid !== uid) return;
             emprestimos = [];
             snapshot.forEach(doc => { emprestimos.push({ id: doc.id, ...doc.data() }); });
             renderizarDashboardBanco();
             renderizarListaBanco();
+            renderClientes();
+            renderClientesDesktop();
+        }, error => {
+            bancoListenerIniciadoParaUid = null;
+            console.error('Erro ao carregar empréstimos do Banco ITV:', error);
         });
     }
 
@@ -2720,7 +2772,7 @@
             }
 
             container.innerHTML += `
-                <div class="emprestimo-item" onclick="editarEmprestimo('${e.id}')">
+                <div class="emprestimo-item" data-emprestimo-id="${e.id}" onclick="editarEmprestimo('${e.id}')">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
                             <h6 class="m-0 text-white fw-bold">${e.nome || 'Sem Nome'}</h6>
@@ -2865,6 +2917,7 @@
             filterDataDesktop('vencer', document.querySelectorAll("#deskFilterPills .desktop-filter-pill")[1]);
             navegarDesktop('clienteGerenciar');
             syncConfigAndClients();
+            carregarDadosBanco();
         } else {
             window.itvFecharCarregamento();
             usuarioLogadoUid = null;
@@ -3419,6 +3472,18 @@
             `;
         });
         
+        const emprestimosProximosMobile = emprestimos.filter(emprestimoBancoVenceEmAteQuatroDias);
+        counts.vencer += emprestimosProximosMobile.length;
+        if (currentFilter === 'vencer') {
+            const buscaBanco = normalizarBuscaCliente(searchTerm);
+            emprestimosProximosMobile.filter(e => !buscaBanco || normalizarBuscaCliente(e.nome).includes(buscaBanco)).forEach(e => {
+                const proximo = obterProximoVencimentoBancoITV(e);
+                const vencimento = proximo ? formatarDataBR(proximo.iso) : '—';
+                const parcelas = parseInt(e.parcelas,10)||1, pagas = parseInt(e.parcelasPagas,10)||0;
+                const total = Number(e.valorTotal)||0, pendente = Math.max(0,total-(total/parcelas)*pagas);
+                listaDiv.innerHTML += `<div class="card-cliente card-emprestimo-banco-vencer" role="button" tabindex="0" aria-label="Abrir Banco ITV para ${e.nome || 'Empréstimo'}" onclick="abrirEmprestimoBancoAteVencerITV('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEmprestimoBancoAteVencerITV('${e.id}')}" style="border:1px solid #ff9900"><div class="d-flex justify-content-between align-items-start flex-wrap gap-2"><h5 class="mb-1">${e.nome || 'Empréstimo Banco ITV'}</h5><span class="badge bg-warning text-dark">BANCO ITV · ${proximo.dias === 0 ? 'HOJE' : `EM ${proximo.dias} DIAS`}</span></div><div class="cliente-info"><div class="info-item"><span class="info-label">Telefone:</span><span class="info-value">${e.telefone || '—'}</span></div><div class="info-item"><span class="info-label">Vencimento:</span><span class="info-value">${vencimento}</span></div><div class="info-item"><span class="info-label">Parcela:</span><span class="info-value">${pagas+1}/${parcelas}</span></div><div class="info-item"><span class="info-label">Valor pendente:</span><span class="info-value">R$ ${pendente.toFixed(2)}</span></div></div><small class="text-warning d-block mt-2"><i class="bi bi-bank2 me-1"></i>Toque para abrir no Banco ITV</small></div>`;
+            });
+        }
         document.getElementById('countAtivos').innerText = counts.ativos;
         document.getElementById('countVencer').innerText = counts.vencer;
         document.getElementById('countExp').innerText = counts.exp;
