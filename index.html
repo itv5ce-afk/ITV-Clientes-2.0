@@ -439,7 +439,7 @@
             <button type="button" class="menu-btn-principal" onclick="closeNav(); abrirSangrias()"><i class="bi bi-dash-circle"></i><span>SANGRIA</span></button>
             <button type="button" class="menu-btn-principal" onclick="closeNav(); abrirCalculadoraITV()"><i class="bi bi-calculator"></i><span>CALCULADORA</span></button>
             <button type="button" class="menu-btn-principal" onclick="closeNav(); abrirNotasITV()"><i class="bi bi-journal-text"></i><span>NOTAS</span></button>
-            <button class="menu-btn-principal" type="button" onclick="mudarViewPrincipal('clientes'); filterData('deletados'); closeNav()">
+            <button class="menu-btn-principal" type="button" onclick="closeNav(); abrirLixeiraITV()">
                 <i class="bi bi-trash"></i>
                 <span>LIXO</span>
                 <span id="countDel">0</span>
@@ -485,7 +485,7 @@
             <div id="adminPanel" class="mb-4 p-2">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                     <h5 class="m-0"><span class="itv-logo" role="img" aria-label="Logo ITVPlayer"></span> Financeiro</h5>
-                    <input type="date" id="filterMes" class="form-control w-auto bg-dark text-white border-secondary" style="max-width: 170px;" onchange="sincronizarFiltroFinanceiro(this.value);">
+
                 </div>
                 <div class="row g-2">
                     <div class="col-6 col-md-3"><div class="card-financeiro clicavel" onclick="abrirListaFinanceiro('recebido')" title="Ver clientes que pagaram"><div class="stat-label">Recebido (Mês)</div><div class="stat-val" id="finRecebido">R$ 0,00</div></div></div>
@@ -503,6 +503,12 @@
             <button class="btn btn-success w-100 mb-3 rounded-pill fw-bold py-2" onclick="abrirBancoItv()" style="display: none; background: linear-gradient(135deg, #0d6efd, #0a58ca); border: none; box-shadow: 0 4px 15px rgba(13, 110, 253, 0.3);">
                 <i class="bi bi-bank2 me-2"></i> BANCO ITV - Gestão de Empréstimos
             </button>
+
+            <!-- Data do filtro financeiro, posicionada acima da busca. -->
+            <div class="d-flex justify-content-end align-items-center gap-2 mb-2 flex-wrap">
+                <label for="filterMes" class="small text-secondary">Mês do financeiro</label>
+                    <input type="date" id="filterMes" class="form-control w-auto bg-dark text-white border-secondary" style="max-width: 170px;" onchange="sincronizarFiltroFinanceiro(this.value);">
+            </div>
 
             <input type="text" id="search" class="form-control mb-3" placeholder="🔍 Nome, usuário, servidor ou data..." aria-label="Buscar cliente por nome, usuário, servidor ou data de vencimento" oninput="renderClientes()">
 
@@ -560,7 +566,7 @@
             <button type="button" class="desktop-nav-item" onclick="abrirSangrias()"><i class="bi bi-dash-circle"></i><span>SANGRIA</span></button>
             <button type="button" class="desktop-nav-item" onclick="abrirCalculadoraITV()"><i class="bi bi-calculator"></i><span>CALCULADORA</span></button>
             <button type="button" class="desktop-nav-item" onclick="abrirNotasITV()"><i class="bi bi-journal-text"></i><span>NOTAS</span></button>
-            <button type="button" class="desktop-nav-item" id="desktopMenuLixo" onclick="navegarDesktop('clienteGerenciar', this); filterDataDesktop('deletados', this)"><i class="bi bi-trash"></i><span>LIXO</span><span class="nav-badge" id="deskCountDel">0</span></button>
+            <button type="button" class="desktop-nav-item" id="desktopMenuLixo" onclick="abrirLixeiraITV()"><i class="bi bi-trash"></i><span>LIXO</span><span class="nav-badge" id="deskCountDel">0</span></button>
             <div id="subClientes" hidden></div><div id="subRevenda" hidden></div>
         </nav>
 
@@ -585,8 +591,7 @@
 
             <div class="desktop-view" id="desktopView-dashboard">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <label for="filterMesDesktop" class="small text-secondary">Mês do financeiro</label>
-                    <input type="date" id="filterMesDesktop" class="form-control w-auto bg-dark text-white border-secondary" onchange="sincronizarFiltroFinanceiro(this.value)">
+
                     <button type="button" class="btn btn-outline-danger" onclick="abrirSangrias()"><i class="bi bi-dash-circle me-1"></i>Sangrias</button>
                     <small class="text-secondary">Sangrias no mês: <strong id="totalSangriasDesktop">R$ 0,00</strong></small>
                 </div>
@@ -728,6 +733,11 @@
             <div class="desktop-view active" id="desktopView-clienteGerenciar">
                 <div class="desktop-section-card">
                     <h3><i class="bi bi-list-ul"></i> Gerenciar Clientes</h3>
+                    <!-- Mesmo filtro financeiro, sincronizado com o celular. -->
+                    <div class="d-flex justify-content-end align-items-center gap-2 mb-2 flex-wrap">
+                    <label for="filterMesDesktop" class="small text-secondary">Mês do financeiro</label>
+                    <input type="date" id="filterMesDesktop" class="form-control w-auto bg-dark text-white border-secondary" onchange="sincronizarFiltroFinanceiro(this.value)">
+                    </div>
                     <div class="desktop-search-bar">
                         <input type="text" id="deskSearch" class="form-control" placeholder="🔍 Nome, usuário, servidor ou data..." aria-label="Buscar cliente por nome, usuário, servidor ou data de vencimento" oninput="renderClientesDesktop()">
                         <button class="btn btn-success" onclick="navegarDesktop('clienteCadastrar')">
@@ -1230,8 +1240,8 @@
 
 
 <!-- Ferramentas adicionais: mantêm os cadastros e demais recursos originais. -->
-<div class="modal fade" id="modalCalculadoraITV" tabindex="-1" aria-labelledby="tituloCalculadoraITV" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-sm calc-toque-dialog"><div class="modal-content bg-dark text-white border-secondary calc-toque-modal">
+<div class="modal fade modal-calculadora-fullscreen" id="modalCalculadoraITV" tabindex="-1" aria-labelledby="tituloCalculadoraITV" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen m-0 calc-toque-dialog"><div class="modal-content bg-dark text-white border-secondary calc-toque-modal">
     <div class="modal-header border-secondary"><h5 class="modal-title" id="tituloCalculadoraITV">CALCULADORA</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
     <div class="modal-body calc-toque-body">
       <div class="calc-display-shell" aria-label="Visor da calculadora">
@@ -1265,19 +1275,58 @@
   </div></div>
 </div>
 <style>
-.calc-toque-dialog{max-width:390px;width:calc(100% - 24px);margin:auto}.calc-toque-modal{border-radius:22px;overflow:hidden}.calc-toque-body{padding:16px}.calc-display-shell{min-height:112px;margin-bottom:14px;padding:10px 14px;background:#111;border:1px solid #444;border-radius:14px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}.calc-toque-display{width:100%;height:42px;min-height:42px;text-align:right;font-size:clamp(20px,6vw,26px);font-weight:500;letter-spacing:.3px;padding:4px 0;background:transparent!important;border:0!important;box-shadow:none!important;caret-color:transparent;color:#bbb!important}.calc-toque-display:focus{outline:0;box-shadow:none!important}.calc-toque-result{min-height:42px;padding:2px 0 0;text-align:right;color:#fff;font-size:clamp(28px,8vw,36px);line-height:1.2;font-weight:700;overflow-wrap:anywhere}.calc-toque-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.calc-key{height:62px;min-width:0;border:0;border-radius:16px;background:#303038;color:#fff;font-size:23px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none;box-shadow:0 2px 0 #1b1b1f}.calc-key:active{transform:scale(.96);filter:brightness(1.25)}.calc-key-util{background:#4a4a55;color:#f2f2f2}.calc-key-op{background:#7137a8;color:#fff}.calc-key-equal{background:#9933ff;color:#fff}@media(max-width:360px){.calc-toque-grid{gap:8px}.calc-key{height:56px;border-radius:14px}.calc-display-shell{min-height:104px;padding:8px 12px}}
+.calc-toque-dialog{width:100%;max-width:none;height:100%;margin:0}.calc-toque-modal{width:100%;height:100vh;height:100dvh;min-height:100%;border:0!important;border-radius:0!important;overflow:hidden;display:flex;flex-direction:column}.calc-toque-body{padding:clamp(12px,3vw,28px);flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center}.calc-display-shell{min-height:112px;margin-bottom:14px;padding:10px 14px;background:#111;border:1px solid #444;border-radius:14px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}.calc-toque-display{width:100%;height:42px;min-height:42px;text-align:right;font-size:clamp(20px,6vw,26px);font-weight:500;letter-spacing:.3px;padding:4px 0;background:transparent!important;border:0!important;box-shadow:none!important;caret-color:transparent;color:#bbb!important}.calc-toque-display:focus{outline:0;box-shadow:none!important}.calc-toque-result{min-height:42px;padding:2px 0 0;text-align:right;color:#fff;font-size:clamp(28px,8vw,36px);line-height:1.2;font-weight:700;overflow-wrap:anywhere}.calc-toque-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,14px);width:100%;max-width:900px;margin:0 auto}.calc-key{height:clamp(56px,11vh,100px);min-width:0;border:0;border-radius:16px;background:#303038;color:#fff;font-size:clamp(22px,4vh,34px);font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none;box-shadow:0 2px 0 #1b1b1f}.calc-key:active{transform:scale(.96);filter:brightness(1.25)}.calc-key-util{background:#4a4a55;color:#f2f2f2}.calc-key-op{background:#7137a8;color:#fff}.calc-key-equal{background:#9933ff;color:#fff}@media(max-width:360px){.calc-toque-grid{gap:8px}.calc-key{height:56px;border-radius:14px}.calc-display-shell{min-height:104px;padding:8px 12px}}
 </style>
-<div class="modal fade" id="modalNotasITV" tabindex="-1" aria-labelledby="tituloNotasITV" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered"><div class="modal-content bg-dark text-white border-secondary">
+<div class="modal fade modal-notas-fullscreen" id="modalNotasITV" tabindex="-1" aria-labelledby="tituloNotasITV" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen m-0"><div class="modal-content bg-dark text-white border-secondary">
     <div class="modal-header border-secondary"><h5 class="modal-title" id="tituloNotasITV">NOTAS</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
-    <div class="modal-body"><label for="textoNotasITV" class="form-label">Anotações da sua conta</label>
-      <textarea id="textoNotasITV" class="form-control bg-dark text-white border-secondary" rows="9" maxlength="30000" placeholder="Escreva suas notas..." disabled></textarea>
-      <p class="small text-secondary mt-2 mb-2">As notas são salvas no Firebase da sua conta ao tocar em Salvar.</p>
+    <div class="modal-body modal-notas-body">
+      <textarea id="textoNotasITV" class="form-control bg-dark text-white border-secondary modal-notas-textarea" maxlength="30000" placeholder="Escreva suas notas..." aria-label="Notas" disabled></textarea>
       <div id="estadoNotasITV" class="small mb-2" role="status" aria-live="polite"></div>
       <button type="button" id="salvarNotasITV" class="btn btn-success w-100" onclick="salvarNotasITV()" disabled>Salvar notas</button>
     </div>
   </div></div>
 </div>
+<style>
+#modalNotasITV .modal-content{height:100vh;height:100dvh;min-height:100%;border-radius:0;overflow:hidden}
+#modalNotasITV .modal-body.modal-notas-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;padding:clamp(12px,3vw,28px)}
+#modalNotasITV .modal-notas-textarea{flex:1 1 auto;min-height:0;resize:none;margin-bottom:12px}
+#modalNotasITV #estadoNotasITV:empty{display:none}
+#modalNotasITV #salvarNotasITV{flex:0 0 auto}
+</style>
+
+
+<!-- Lixeira em tela cheia: lista sincronizada com os clientes já carregados do Firebase. -->
+<div class="modal fade" id="modalLixeiraITV" tabindex="-1" aria-labelledby="tituloLixeiraITV" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen m-0"><div class="modal-content bg-dark text-white border-secondary modal-lixeira-content">
+    <div class="modal-header border-secondary">
+      <div><h5 class="modal-title mb-1" id="tituloLixeiraITV"><i class="bi bi-trash me-2"></i>LIXO</h5><small class="text-secondary">Clientes removidos</small></div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body modal-lixeira-body">
+      <div class="modal-lixeira-toolbar">
+        <input id="buscaLixeiraITV" type="search" class="form-control bg-dark text-white border-secondary" placeholder="🔍 Buscar cliente no lixo..." aria-label="Buscar cliente no lixo" oninput="renderLixeiraITV()">
+        <span id="contadorLixeiraITV" class="badge bg-secondary">0 clientes</span>
+      </div>
+      <div id="listaLixeiraITV" class="modal-lixeira-lista" aria-live="polite"></div>
+    </div>
+  </div></div>
+</div>
+<style>
+#modalLixeiraITV .modal-content{height:100vh;height:100dvh;min-height:100%;border-radius:0;overflow:hidden}
+#modalLixeiraITV .modal-header{flex:0 0 auto;padding:clamp(12px,3vw,24px)}
+#modalLixeiraITV .modal-lixeira-body{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:clamp(12px,3vw,24px)}
+#modalLixeiraITV .modal-lixeira-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex:0 0 auto}
+#modalLixeiraITV .modal-lixeira-toolbar input{min-width:0;flex:1}
+#modalLixeiraITV .modal-lixeira-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-content:start;gap:12px;overflow-y:auto;min-height:0;flex:1 1 auto;padding-bottom:8px}
+#modalLixeiraITV .lixeira-cliente-card{background:#1a1a1a;border:1px solid #333;border-radius:14px;padding:16px;cursor:pointer;transition:border-color .2s,transform .2s}
+#modalLixeiraITV .lixeira-cliente-card:hover,#modalLixeiraITV .lixeira-cliente-card:focus-visible{border-color:#9933ff;transform:translateY(-1px);outline:none}
+#modalLixeiraITV .lixeira-cliente-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px;color:#bbb;font-size:.9rem}
+#modalLixeiraITV .lixeira-cliente-info strong{color:#888;font-weight:500}
+#modalLixeiraITV .lixeira-vencimento{display:inline-block;background:#dc3545;color:#fff;border-radius:50px;padding:3px 9px;font-weight:600;font-size:.8rem}
+#modalLixeiraITV .lixeira-vazio{grid-column:1/-1;text-align:center;color:#999;padding:40px 16px}
+@media(max-width:420px){#modalLixeiraITV .modal-lixeira-toolbar{align-items:stretch;flex-direction:column}#modalLixeiraITV .modal-lixeira-toolbar .badge{align-self:flex-end}}
+</style>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -3023,6 +3072,7 @@
             snapshot.forEach(doc => { clientes.push({ id: doc.id, ...doc.data() }); });
             renderClientes();
             renderClientesDesktop();
+            renderLixeiraITV();
             renderFinanceiro();
             renderFinanceiroDesktop();
             window.itvFontePronta('clientes');
@@ -3451,6 +3501,39 @@
         document.getElementById('finGeral').innerText = `R$ ${totalGeral.toFixed(2)}`;
     }
     
+
+    function abrirLixeiraITV() {
+        const busca = document.getElementById('buscaLixeiraITV');
+        if (busca) busca.value = '';
+        renderLixeiraITV();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalLixeiraITV')).show();
+    }
+
+    function renderLixeiraITV() {
+        const lista = document.getElementById('listaLixeiraITV');
+        const contador = document.getElementById('contadorLixeiraITV');
+        if (!lista || !contador) return;
+        const termo = normalizarBuscaCliente(document.getElementById('buscaLixeiraITV')?.value || '');
+        const apagados = clientes.filter(c => c.status === 'deletado');
+        const filtrados = apagados.filter(c => !termo || clienteCorrespondeBusca(c, termo));
+        contador.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'cliente' : 'clientes'}`;
+        if (!filtrados.length) {
+            lista.innerHTML = `<div class="lixeira-vazio"><i class="bi bi-trash" style="font-size:2rem"></i><p class="mt-2 mb-0">${apagados.length ? 'Nenhum cliente encontrado nesta busca.' : 'O Lixo está vazio.'}</p></div>`;
+            return;
+        }
+        lista.innerHTML = filtrados.map(c => {
+            const nome = String(c.nome || 'Cliente sem nome');
+            const data = /^\d{4}-\d{2}-\d{2}$/.test(String(c.data || '')) ? c.data.split('-').reverse().join('/') : (c.data || '—');
+            const valor = Number(c.valor);
+            const valorTexto = Number.isFinite(valor) ? `R$ ${valor.toFixed(2)}` : '—';
+            return `<article class="lixeira-cliente-card" role="button" tabindex="0" aria-label="Abrir opções para ${nome}" onclick="abrirAcoesCliente('${c.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirAcoesCliente('${c.id}')}" data-cliente-lixeira="${c.id}">
+                <div class="d-flex justify-content-between align-items-start gap-2"><h6 class="mb-0 text-break">${nome}</h6><span class="lixeira-vencimento">${data}</span></div>
+                <div class="lixeira-cliente-info"><span><strong>Usuário:</strong> ${c.user || '—'}</span><span><strong>Valor:</strong> ${valorTexto}</span><span><strong>Painel:</strong> ${getNomePainelById(c.painel || 'central')}</span></div>
+                <small class="text-secondary d-block mt-3"><i class="bi bi-arrow-up-right-square me-1"></i>Toque para restaurar ou excluir</small>
+            </article>`;
+        }).join('');
+    }
+
     function filterData(f) { currentFilter = f; renderClientes(); }
     function softDelete(id) { if(usuarioLogadoUid) db.collection("usuarios").doc(usuarioLogadoUid).collection("clientes").doc(id).update({ status: 'deletado' }); }
     function restore(id) { if(usuarioLogadoUid) db.collection("usuarios").doc(usuarioLogadoUid).collection("clientes").doc(id).update({ status: 'ativo' }); }
@@ -3701,3 +3784,9 @@
 </script>
 </body>
 </html>
+
+<style>
+#modalCalculadoraITV .modal-header{flex:0 0 auto}
+#modalCalculadoraITV .calc-display-shell{width:100%;max-width:900px;min-height:clamp(112px,22vh,220px);margin:0 auto clamp(14px,3vh,28px)}
+#modalCalculadoraITV .calc-key{height:clamp(56px,11vh,100px)}
+</style>
