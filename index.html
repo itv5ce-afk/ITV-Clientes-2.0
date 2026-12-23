@@ -1310,6 +1310,20 @@
       </div>
       <div id="listaLixeiraITV" class="modal-lixeira-lista" aria-live="polite"></div>
     </div>
+    <div id="detalhesLixeiraITV" class="lixeira-detalhes-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="tituloDetalhesLixeiraITV">
+      <div class="lixeira-detalhes-backdrop" onclick="fecharDetalhesLixeiraITV()"></div>
+      <section class="lixeira-detalhes-caixa" role="document">
+        <header class="lixeira-detalhes-cabecalho">
+          <div><h5 id="tituloDetalhesLixeiraITV" class="mb-0">Informações do cliente</h5><small class="text-secondary">Cliente no Lixo</small></div>
+          <button type="button" class="btn-close btn-close-white" aria-label="Fechar informações" onclick="fecharDetalhesLixeiraITV()"></button>
+        </header>
+        <div id="conteudoDetalhesLixeiraITV" class="lixeira-detalhes-conteudo"></div>
+        <footer class="lixeira-detalhes-acoes">
+          <button type="button" class="btn btn-success" onclick="restaurarExpiradoDoLixoITV()"><i class="bi bi-arrow-counterclockwise me-1"></i>RESTAURAR</button>
+          <button type="button" class="btn btn-danger" onclick="deletarDefinitivamenteDoLixoITV()"><i class="bi bi-trash me-1"></i>DELETAR</button>
+        </footer>
+      </section>
+    </div>
   </div></div>
 </div>
 <style>
@@ -1325,6 +1339,18 @@
 #modalLixeiraITV .lixeira-cliente-info strong{color:#888;font-weight:500}
 #modalLixeiraITV .lixeira-vencimento{display:inline-block;background:#dc3545;color:#fff;border-radius:50px;padding:3px 9px;font-weight:600;font-size:.8rem}
 #modalLixeiraITV .lixeira-vazio{grid-column:1/-1;text-align:center;color:#999;padding:40px 16px}
+#modalLixeiraITV .lixeira-detalhes-overlay{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:16px}
+#modalLixeiraITV .lixeira-detalhes-overlay[hidden]{display:none!important}
+#modalLixeiraITV .lixeira-detalhes-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.78)}
+#modalLixeiraITV .lixeira-detalhes-caixa{position:relative;z-index:1;width:min(100%,620px);max-height:min(90vh,760px);max-height:min(90dvh,760px);display:flex;flex-direction:column;overflow:hidden;background:#111;border:1px solid #444;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#modalLixeiraITV .lixeira-detalhes-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #333}
+#modalLixeiraITV .lixeira-detalhes-conteudo{overflow-y:auto;padding:18px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#modalLixeiraITV .lixeira-detalhe-campo{min-width:0;padding:10px 12px;background:#1a1a1a;border:1px solid #2c2c2c;border-radius:10px;overflow-wrap:anywhere}
+#modalLixeiraITV .lixeira-detalhe-campo.largo{grid-column:1/-1}
+#modalLixeiraITV .lixeira-detalhe-campo small{display:block;color:#999;margin-bottom:4px}
+#modalLixeiraITV .lixeira-detalhes-acoes{display:flex;gap:12px;padding:14px 20px;border-top:1px solid #333}
+#modalLixeiraITV .lixeira-detalhes-acoes .btn{flex:1;min-height:48px;font-weight:700}
+@media(max-width:480px){#modalLixeiraITV .lixeira-detalhes-overlay{padding:10px}#modalLixeiraITV .lixeira-detalhes-caixa{max-height:94vh;max-height:94dvh;border-radius:14px}#modalLixeiraITV .lixeira-detalhes-conteudo{grid-template-columns:1fr;padding:14px;gap:9px}#modalLixeiraITV .lixeira-detalhes-cabecalho,#modalLixeiraITV .lixeira-detalhes-acoes{padding:12px 14px}#modalLixeiraITV .lixeira-detalhes-acoes{gap:8px}}
 @media(max-width:420px){#modalLixeiraITV .modal-lixeira-toolbar{align-items:stretch;flex-direction:column}#modalLixeiraITV .modal-lixeira-toolbar .badge{align-self:flex-end}}
 </style>
 
@@ -1885,7 +1911,7 @@
             if (!c.data) return;
             let diffDays = diasAteVencimento(c.data, hoje);
             let statusReal = c.status;
-            if(c.status !== 'deletado' && c.status !== 'apagar') {
+            if(c.status !== 'deletado' && c.status !== 'apagar' && c.status !== 'expirado') {
                 if(diffDays < 0) statusReal = 'expirado';
                 else if(diffDays <= 4) statusReal = 'vencer';
                 else statusReal = 'ativo';
@@ -3355,7 +3381,7 @@
             if (!c.data) return;
             let diffDays = diasAteVencimento(c.data, hoje);
             let statusReal = c.status;
-            if(c.status !== 'deletado' && c.status !== 'apagar') {
+            if(c.status !== 'deletado' && c.status !== 'apagar' && c.status !== 'expirado') {
                 if(diffDays < 0) statusReal = 'expirado';
                 else if(diffDays <= 4) statusReal = 'vencer';
                 else statusReal = 'ativo';
@@ -3509,6 +3535,58 @@
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalLixeiraITV')).show();
     }
 
+    let clienteDetalhesLixeiraITV = null;
+    function escaparHTMLLixeiraITV(valor) {
+        return String(valor == null ? '' : valor).replace(/[&<>"']/g, caractere => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[caractere]));
+    }
+
+    function abrirDetalhesLixeiraITV(id) {
+        const cliente = clientes.find(item => item.id === id && item.status === 'deletado');
+        if (!cliente) { renderLixeiraITV(); return; }
+        clienteDetalhesLixeiraITV = id;
+        const conteudo = document.getElementById('conteudoDetalhesLixeiraITV');
+        const nome = escaparHTMLLixeiraITV(cliente.nome || 'Cliente sem nome');
+        const data = /^\d{4}-\d{2}-\d{2}$/.test(String(cliente.data || '')) ? cliente.data.split('-').reverse().join('/') : (cliente.data || '—');
+        const valor = Number(cliente.valor);
+        const campos = [
+            ['Nome', nome, true], ['Usuário', escaparHTMLLixeiraITV(cliente.user || '—')],
+            ['Senha', escaparHTMLLixeiraITV(cliente.pass || '—')], ['Valor', Number.isFinite(valor) ? `R$ ${valor.toFixed(2)}` : '—'],
+            ['Vencimento', escaparHTMLLixeiraITV(data)], ['Painel', escaparHTMLLixeiraITV(getNomePainelById(cliente.painel || 'central'))],
+            ['Telefone', escaparHTMLLixeiraITV(cliente.tel || '—')], ['URL', escaparHTMLLixeiraITV(cliente.url || '—'), true],
+            ['Observações', escaparHTMLLixeiraITV(cliente.obs || '—'), true]
+        ];
+        conteudo.innerHTML = campos.map(([rotulo, valorCampo, largo]) => `<div class="lixeira-detalhe-campo${largo ? ' largo' : ''}"><small>${rotulo}</small><div>${valorCampo}</div></div>`).join('');
+        document.getElementById('detalhesLixeiraITV').hidden = false;
+        document.getElementById('detalhesLixeiraITV').querySelector('button.btn-close').focus();
+    }
+
+    function fecharDetalhesLixeiraITV() {
+        document.getElementById('detalhesLixeiraITV').hidden = true;
+        clienteDetalhesLixeiraITV = null;
+    }
+
+    async function restaurarExpiradoDoLixoITV() {
+        const id = clienteDetalhesLixeiraITV;
+        if (!id || !usuarioLogadoUid) return;
+        try {
+            await db.collection('usuarios').doc(usuarioLogadoUid).collection('clientes').doc(id).update({status:'expirado'});
+            fecharDetalhesLixeiraITV();
+            renderLixeiraITV();
+        } catch (err) { alert('Não foi possível restaurar o cliente: ' + err.message); }
+    }
+
+    async function deletarDefinitivamenteDoLixoITV() {
+        const id = clienteDetalhesLixeiraITV;
+        if (!id || !usuarioLogadoUid) return;
+        const cliente = clientes.find(item => item.id === id);
+        if (!confirm(`Deletar definitivamente ${cliente?.nome || 'este cliente'}? Esta ação não pode ser desfeita.`)) return;
+        try {
+            await db.collection('usuarios').doc(usuarioLogadoUid).collection('clientes').doc(id).delete();
+            fecharDetalhesLixeiraITV();
+            renderLixeiraITV();
+        } catch (err) { alert('Não foi possível deletar o cliente: ' + err.message); }
+    }
+
     function renderLixeiraITV() {
         const lista = document.getElementById('listaLixeiraITV');
         const contador = document.getElementById('contadorLixeiraITV');
@@ -3526,7 +3604,7 @@
             const data = /^\d{4}-\d{2}-\d{2}$/.test(String(c.data || '')) ? c.data.split('-').reverse().join('/') : (c.data || '—');
             const valor = Number(c.valor);
             const valorTexto = Number.isFinite(valor) ? `R$ ${valor.toFixed(2)}` : '—';
-            return `<article class="lixeira-cliente-card" role="button" tabindex="0" aria-label="Abrir opções para ${nome}" onclick="abrirAcoesCliente('${c.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirAcoesCliente('${c.id}')}" data-cliente-lixeira="${c.id}">
+            return `<article class="lixeira-cliente-card" role="button" tabindex="0" aria-label="Abrir opções para ${nome}" onclick="abrirDetalhesLixeiraITV('${c.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirDetalhesLixeiraITV('${c.id}')}" data-cliente-lixeira="${c.id}">
                 <div class="d-flex justify-content-between align-items-start gap-2"><h6 class="mb-0 text-break">${nome}</h6><span class="lixeira-vencimento">${data}</span></div>
                 <div class="lixeira-cliente-info"><span><strong>Usuário:</strong> ${c.user || '—'}</span><span><strong>Valor:</strong> ${valorTexto}</span><span><strong>Painel:</strong> ${getNomePainelById(c.painel || 'central')}</span></div>
                 <small class="text-secondary d-block mt-3"><i class="bi bi-arrow-up-right-square me-1"></i>Toque para restaurar ou excluir</small>
