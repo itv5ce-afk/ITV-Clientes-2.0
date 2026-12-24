@@ -1906,6 +1906,7 @@
         listaDiv.innerHTML = "";
         let counts = { ativos:0, vencer:0, exp:0, apagar:0, del:0 };
         const hoje = new Date();
+        const itensOrdenadosDesktopITV = []; // ITV: clientes exibidos em data crescente (Ativos, A Vencer, Expirados, Lixo)
         
         clientes.forEach(c => {
             if (!c.data) return;
@@ -1938,7 +1939,7 @@
             let dataExib = c.data.split('-').reverse().join('/');
             const classeDataExib = c.status === 'deletado' ? 'trash-date-badge' : 'info-value';
             
-            listaDiv.innerHTML += `
+            const htmlClienteOrdenadoDesktopITV = `
                 <div class="desktop-cliente-card" onclick="abrirAcoesCliente('${c.id}')">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <h5 class="mb-0" style="font-size:1.05rem;">${c.nome}</h5>
@@ -1952,6 +1953,7 @@
                     </div>
                 </div>
             `;
+            itensOrdenadosDesktopITV.push({ data: c.data || '', nome: c.nome || '', html: htmlClienteOrdenadoDesktopITV });
         });
         
         const emprestimosProximosDesktop = emprestimos.filter(emprestimoBancoVenceEmAteQuatroDias);
@@ -1960,9 +1962,11 @@
             emprestimosProximosDesktop.filter(e => !searchTerm || normalizarBuscaCliente(e.nome).includes(normalizarBuscaCliente(searchTerm))).forEach(e => {
                 const proximo = obterProximoVencimentoBancoITV(e);
                 const vencimento = proximo ? formatarDataBR(proximo.iso) : '—';
-                listaDiv.innerHTML += `<div class="desktop-cliente-card card-emprestimo-banco-vencer" role="button" tabindex="0" aria-label="Abrir Banco ITV para ${e.nome || 'Empréstimo'}" onclick="abrirEmprestimoBancoAteVencerITV('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEmprestimoBancoAteVencerITV('${e.id}')}" style="border-color:#ff9900"><div class="d-flex justify-content-between align-items-start mb-2"><h5 class="mb-0" style="font-size:1.05rem;">${e.nome || 'Empréstimo Banco ITV'}</h5><span class="badge bg-warning text-dark">BANCO ITV · ${proximo.dias === 0 ? 'HOJE' : `EM ${proximo.dias} DIAS`}</span></div><div class="cliente-info"><div class="info-item"><span class="info-label">Telefone:</span><span class="info-value">${e.telefone || '—'}</span></div><div class="info-item"><span class="info-label">Vencimento:</span><span class="info-value">${vencimento}</span></div><div class="info-item"><span class="info-label">Parcela:</span><span class="info-value">${(parseInt(e.parcelasPagas,10)||0)+1}/${parseInt(e.parcelas,10)||1}</span></div><div class="info-item"><span class="info-label">Valor pendente:</span><span class="info-value">R$ ${Math.max(0,(Number(e.valorTotal)||0)-((Number(e.valorTotal)||0)/(parseInt(e.parcelas,10)||1))*(parseInt(e.parcelasPagas,10)||0)).toFixed(2)}</span></div></div><small class="text-warning d-block mt-2"><i class="bi bi-bank2 me-1"></i>Toque para abrir no Banco ITV</small></div>`;
+                itensOrdenadosDesktopITV.push({ data: proximo ? proximo.iso : '', nome: e.nome || '', html: `<div class="desktop-cliente-card card-emprestimo-banco-vencer" role="button" tabindex="0" aria-label="Abrir Banco ITV para ${e.nome || 'Empréstimo'}" onclick="abrirEmprestimoBancoAteVencerITV('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEmprestimoBancoAteVencerITV('${e.id}')}" style="border-color:#ff9900"><div class="d-flex justify-content-between align-items-start mb-2"><h5 class="mb-0" style="font-size:1.05rem;">${e.nome || 'Empréstimo Banco ITV'}</h5><span class="badge bg-warning text-dark">BANCO ITV · ${proximo.dias === 0 ? 'HOJE' : `EM ${proximo.dias} DIAS`}</span></div><div class="cliente-info"><div class="info-item"><span class="info-label">Telefone:</span><span class="info-value">${e.telefone || '—'}</span></div><div class="info-item"><span class="info-label">Vencimento:</span><span class="info-value">${vencimento}</span></div><div class="info-item"><span class="info-label">Parcela:</span><span class="info-value">${(parseInt(e.parcelasPagas,10)||0)+1}/${parseInt(e.parcelas,10)||1}</span></div><div class="info-item"><span class="info-label">Valor pendente:</span><span class="info-value">R$ ${Math.max(0,(Number(e.valorTotal)||0)-((Number(e.valorTotal)||0)/(parseInt(e.parcelas,10)||1))*(parseInt(e.parcelasPagas,10)||0)).toFixed(2)}</span></div></div><small class="text-warning d-block mt-2"><i class="bi bi-bank2 me-1"></i>Toque para abrir no Banco ITV</small></div>` });
             });
         }
+        itensOrdenadosDesktopITV.sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+        listaDiv.innerHTML = itensOrdenadosDesktopITV.map(item => item.html).join('');
         document.getElementById('deskCountAtivos').innerText = counts.ativos;
         document.getElementById('deskCountVencer').innerText = counts.vencer;
         document.getElementById('deskCountExp').innerText = counts.exp;
@@ -3429,6 +3433,7 @@
         listaDiv.innerHTML = "";
         let counts = { ativos:0, vencer:0, exp:0, apagar:0, del:0 };
         const hoje = new Date();
+        const itensOrdenadosMobileITV = []; // ITV: clientes exibidos em data crescente (Ativos, A Vencer, Expirados, Lixo)
         
         clientes.forEach(c => {
             if (!c.data) return;
@@ -3457,7 +3462,7 @@
             else if(c.status !== 'deletado' && statusReal === 'vencer') badgeClass = 'bg-warning text-dark';
             let dataExib = c.data.split('-').reverse().join('/');
             
-            listaDiv.innerHTML += `
+            const htmlClienteOrdenadoMobileITV = `
                 <div class="card-cliente" onclick="abrirAcoesCliente('${c.id}')">
                     <div class="d-flex justify-content-between align-items-start flex-wrap">
                         <h5 class="mb-1">${c.nome}</h5>
@@ -3470,6 +3475,7 @@
                     </div>
                 </div>
             `;
+            itensOrdenadosMobileITV.push({ data: c.data || '', nome: c.nome || '', html: htmlClienteOrdenadoMobileITV });
         });
         
         const emprestimosProximosMobile = emprestimos.filter(emprestimoBancoVenceEmAteQuatroDias);
@@ -3481,9 +3487,11 @@
                 const vencimento = proximo ? formatarDataBR(proximo.iso) : '—';
                 const parcelas = parseInt(e.parcelas,10)||1, pagas = parseInt(e.parcelasPagas,10)||0;
                 const total = Number(e.valorTotal)||0, pendente = Math.max(0,total-(total/parcelas)*pagas);
-                listaDiv.innerHTML += `<div class="card-cliente card-emprestimo-banco-vencer" role="button" tabindex="0" aria-label="Abrir Banco ITV para ${e.nome || 'Empréstimo'}" onclick="abrirEmprestimoBancoAteVencerITV('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEmprestimoBancoAteVencerITV('${e.id}')}" style="border:1px solid #ff9900"><div class="d-flex justify-content-between align-items-start flex-wrap gap-2"><h5 class="mb-1">${e.nome || 'Empréstimo Banco ITV'}</h5><span class="badge bg-warning text-dark">BANCO ITV · ${proximo.dias === 0 ? 'HOJE' : `EM ${proximo.dias} DIAS`}</span></div><div class="cliente-info"><div class="info-item"><span class="info-label">Telefone:</span><span class="info-value">${e.telefone || '—'}</span></div><div class="info-item"><span class="info-label">Vencimento:</span><span class="info-value">${vencimento}</span></div><div class="info-item"><span class="info-label">Parcela:</span><span class="info-value">${pagas+1}/${parcelas}</span></div><div class="info-item"><span class="info-label">Valor pendente:</span><span class="info-value">R$ ${pendente.toFixed(2)}</span></div></div><small class="text-warning d-block mt-2"><i class="bi bi-bank2 me-1"></i>Toque para abrir no Banco ITV</small></div>`;
+                itensOrdenadosMobileITV.push({ data: proximo ? proximo.iso : '', nome: e.nome || '', html: `<div class="card-cliente card-emprestimo-banco-vencer" role="button" tabindex="0" aria-label="Abrir Banco ITV para ${e.nome || 'Empréstimo'}" onclick="abrirEmprestimoBancoAteVencerITV('${e.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEmprestimoBancoAteVencerITV('${e.id}')}" style="border:1px solid #ff9900"><div class="d-flex justify-content-between align-items-start flex-wrap gap-2"><h5 class="mb-1">${e.nome || 'Empréstimo Banco ITV'}</h5><span class="badge bg-warning text-dark">BANCO ITV · ${proximo.dias === 0 ? 'HOJE' : `EM ${proximo.dias} DIAS`}</span></div><div class="cliente-info"><div class="info-item"><span class="info-label">Telefone:</span><span class="info-value">${e.telefone || '—'}</span></div><div class="info-item"><span class="info-label">Vencimento:</span><span class="info-value">${vencimento}</span></div><div class="info-item"><span class="info-label">Parcela:</span><span class="info-value">${pagas+1}/${parcelas}</span></div><div class="info-item"><span class="info-label">Valor pendente:</span><span class="info-value">R$ ${pendente.toFixed(2)}</span></div></div><small class="text-warning d-block mt-2"><i class="bi bi-bank2 me-1"></i>Toque para abrir no Banco ITV</small></div>` });
             });
         }
+        itensOrdenadosMobileITV.sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+        listaDiv.innerHTML = itensOrdenadosMobileITV.map(item => item.html).join('');
         document.getElementById('countAtivos').innerText = counts.ativos;
         document.getElementById('countVencer').innerText = counts.vencer;
         document.getElementById('countExp').innerText = counts.exp;
@@ -3658,7 +3666,7 @@
         if (!lista || !contador) return;
         const termo = normalizarBuscaCliente(document.getElementById('buscaLixeiraITV')?.value || '');
         const apagados = clientes.filter(c => c.status === 'deletado');
-        const filtrados = apagados.filter(c => !termo || clienteCorrespondeBusca(c, termo));
+        const filtrados = apagados.filter(c => !termo || clienteCorrespondeBusca(c, termo)).slice().sort((a, b) => (a.data || '').localeCompare(b.data || '') || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR')); // ITV: Lixo em data crescente
         contador.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'cliente' : 'clientes'}`;
         if (!filtrados.length) {
             lista.innerHTML = `<div class="lixeira-vazio"><i class="bi bi-trash" style="font-size:2rem"></i><p class="mt-2 mb-0">${apagados.length ? 'Nenhum cliente encontrado nesta busca.' : 'O Lixo está vazio.'}</p></div>`;
