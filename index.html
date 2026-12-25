@@ -1155,7 +1155,7 @@
                         <div id="listaAtrasadosBanco"></div>
                     </div>
 
-                    <div id="view-lista" class="view-section">
+                    <div id="view-lista" class="view-section active">
                         <input type="text" id="searchBanco" class="form-control mb-3" placeholder="🔍 Buscar no Banco ITV..." onkeyup="renderizarListaBanco()">
                         <div id="listaEmprestimosBanco"></div>
                     </div>
@@ -1236,8 +1236,7 @@
 
             <div class="banco-bottom-bar">
                 <div class="banco-nav">
-                    <button class="banco-nav-btn active" onclick="mudarViewBanco('dashboard', this)"><i class="bi bi-pie-chart me-1"></i> Painel</button>
-                    <button class="banco-nav-btn" onclick="mudarViewBanco('lista', this)"><i class="bi bi-people me-1"></i> Clientes</button>
+                    <button class="banco-nav-btn active" onclick="mudarViewBanco('painel', this)"><i class="bi bi-pie-chart me-1"></i> Painel</button>
                     <button class="banco-nav-btn" onclick="mudarViewBanco('novo', this)"><i class="bi bi-plus-circle me-1"></i> Novo</button>
                 </div>
             </div>
@@ -2540,8 +2539,8 @@
     function abrirEmprestimoBancoAteVencerITV(id) {
         const emprestimo = emprestimos.find(item => item.id === id);
         abrirBancoItv();
-        const botaoLista = document.querySelectorAll('#modalBancoItv .banco-nav-btn')[1];
-        mudarViewBanco('lista', botaoLista);
+        const botaoLista = document.querySelectorAll('#modalBancoItv .banco-nav-btn')[0];
+        mudarViewBanco('painel', botaoLista);
         const busca = document.getElementById('searchBanco');
         if (busca) busca.value = emprestimo?.nome || '';
         renderizarListaBanco();
@@ -2553,16 +2552,24 @@
 
     function abrirBancoItv() {
         new bootstrap.Modal(document.getElementById('modalBancoItv')).show();
+        mudarViewBanco('painel', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[0]);
         carregarDadosBanco();
     }
 
     function mudarViewBanco(view, btn) {
         document.querySelectorAll('#modalBancoItv .view-section').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('#modalBancoItv .banco-nav-btn').forEach(el => el.classList.remove('active'));
-        document.getElementById('view-' + view).classList.add('active');
+        if(view === 'novo') {
+            document.getElementById('view-novo').classList.add('active');
+        } else {
+            // Botao Painel unido: painel (dashboard) + clientes (lista) juntos na mesma tela.
+            // 'dashboard' e 'lista' mantidos por compatibilidade com chamadas antigas.
+            document.getElementById('view-dashboard').classList.add('active');
+            document.getElementById('view-lista').classList.add('active');
+            renderizarListaBanco();
+            renderizarDashboardBanco();
+        }
         if(btn) btn.classList.add('active');
-        if(view === 'lista') renderizarListaBanco();
-        if(view === 'dashboard') renderizarDashboardBanco();
         const scrollArea = document.querySelector('#modalBancoItv .banco-body-scroll');
         if (scrollArea) scrollArea.scrollTop = 0;
     }
@@ -2660,13 +2667,13 @@
             db.collection("usuarios").doc(usuarioLogadoUid).collection("emprestimos").add(dados).then(() => {
                 limparFormBanco();
                 alert("✅ Empréstimo cadastrado com sucesso!");
-                mudarViewBanco('lista', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[1]);
+                mudarViewBanco('painel', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[0]);
             });
         } else {
             db.collection("usuarios").doc(usuarioLogadoUid).collection("emprestimos").doc(id).update(dados).then(() => {
                 limparFormBanco();
                 alert("✅ Empréstimo atualizado!");
-                mudarViewBanco('lista', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[1]);
+                mudarViewBanco('painel', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[0]);
             });
         }
     }
@@ -2799,7 +2806,7 @@
                     </div>
                     <div class="d-flex gap-2" onclick="event.stopPropagation()">
                         ${e.status !== 'pago' ? `<button class="btn btn-sm btn-success flex-fill" onclick="pagarParcelaBanco('${e.id}')"><i class="bi bi-cash-coin"></i> Pagar Parcela</button>` : ''}
-                        <button class="btn btn-sm btn-outline-success flex-fill" onclick="cobrarWhatsAppBanco('${e.id}')"><i class="bi bi-whatsapp"></i> ZAP</button>
+                        <button class="btn btn-sm btn-warning flex-fill" style="background-color:#ffc107; color:#000; border-color:#ffc107;" onclick="cobrarWhatsAppBanco('${e.id}')"><i class="bi bi-whatsapp"></i> Cobrar</button>
                         <button class="btn btn-sm btn-danger flex-fill" onclick="excluirEmprestimo('${e.id}')"><i class="bi bi-trash"></i></button>
                     </div>
                 </div>
@@ -2829,7 +2836,7 @@
         document.getElementById('bancoObs').value = e.obs || '';
         alternarParcelasBanco();
         calcularTotalBanco();
-        mudarViewBanco('novo', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[2]);
+        mudarViewBanco('novo', document.querySelectorAll('#modalBancoItv .banco-nav-btn')[1]);
     }
 
     function pagarParcelaBanco(id) {
